@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIPHER// Chiffrement de message</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --bg: #0a0d0a;
+    --bg-panel: #10140f;
+    --line: #1c231a;
+    --green: #6bff8a;
+    --green-dim: #2f6b41;
+    --amber: #ffb454;
+    --red: #ff5d5d;
+    --text: #d7e4d2;
+    --text-dim: #6d7d68;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 50% -10%, #142016 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    padding: 40px 16px 80px;
+  }
+
+  .scanlines{
+    pointer-events:none;
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 50;
+  }
+
+  .wrap{
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  header{
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+  }
+
+  .eyebrow{
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--green-dim);
+    text-transform: uppercase;
+  }
+
+  h1{
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    margin: 6px 0 4px;
+    color: var(--green);
+    letter-spacing: 1px;
+  }
+  h1 .cursor{
+    display:inline-block;
+    width: 10px; height: 22px;
+    background: var(--green);
+    margin-left: 6px;
+    animation: blink 1.1s steps(1) infinite;
+    vertical-align: -3px;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .sub{
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 520px;
+  }
+
+  .tabs{
+    display:flex;
+    gap: 2px;
+    margin-bottom: 20px;
+  }
+  .tab{
+    flex:1;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px;
+    cursor: pointer;
+    text-align:center;
+    transition: all .15s ease;
+  }
+  .tab.active{
+    color: var(--bg);
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .tab:not(.active):hover{
+    border-color: var(--green-dim);
+    color: var(--text);
+  }
+
+  .panel{
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    padding: 24px;
+    display: none;
+  }
+  .panel.active{ display:block; }
+
+  label{
+    display:block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--green-dim);
+    margin-bottom: 8px;
+    margin-top: 20px;
+  }
+  label:first-child{ margin-top:0; }
+
+  textarea, input[type="text"], input[type="password"], select{
+    width: 100%;
+    background: #060806;
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+  textarea:focus, input:focus, select:focus{
+    border-color: var(--green-dim);
+  }
+  textarea{ min-height: 110px; line-height:1.5; }
+
+  select{
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--green-dim) 50%),
+                       linear-gradient(135deg, var(--green-dim) 50%, transparent 50%);
+    background-position: calc(100% - 20px) center, calc(100% - 14px) center;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+  }
+  select option{ background: #060806; color: var(--text); }
+
+  .algo-desc{
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .pw-row{
+    display:flex;
+    gap: 8px;
+  }
+  .pw-row input{ flex:1; }
+  .eye{
+    background: #060806;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+  .eye:hover{ color: var(--green); border-color: var(--green-dim); }
+
+  .strength{
+    height: 3px;
+    background: var(--line);
+    margin-top: 6px;
+    overflow:hidden;
+  }
+  .strength i{
+    display:block; height:100%;
+    width: 0%;
+    background: var(--red);
+    transition: width .2s ease, background .2s ease;
+  }
+
+  .btn-row{
+    display:flex;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  button.run{
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 14px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  button.run:hover{
+    background: var(--green);
+    color: var(--bg);
+  }
+  button.run:active{ transform: scale(0.99); }
+
+  button.run.secondary{
+    border-color: var(--amber);
+    color: var(--amber);
+    flex: 1.2;
+  }
+  button.run.secondary:hover{
+    background: var(--amber);
+    color: var(--bg);
+  }
+
+  .out-block{
+    margin-top: 22px;
+  }
+  .out-head{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .out-head label{ margin:0; }
+  .copy-btn{
+    background:none;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  .copy-btn:hover{ color: var(--green); border-color: var(--green-dim); }
+
+  .out{
+    background: #060806;
+    border: 1px solid var(--line);
+    padding: 12px;
+    font-size: 12px;
+    color: var(--amber);
+    word-break: break-all;
+    white-space: pre-wrap;
+    min-height: 60px;
+    max-height: 220px;
+    overflow-y:auto;
+  }
+  .out.empty{ color: var(--text-dim); }
+  .out.error{ color: var(--red); }
+
+  .hint{
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  .hidden-copy-area{
+    position: fixed;
+    top: -9999px;
+    left: -9999px;
+    opacity: 0;
+  }
+
+  footer{
+    margin-top: 36px;
+    text-align:center;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">// 5 algorithmes · côté client uniquement</div>
+    <h1>CIPHER<span class="cursor"></span></h1>
+    <p class="sub">
+      Chiffre un message avec un algorithme et un mot de passe. Pour déchiffrer,
+      il faut le bon algorithme, le bon mot de passe ET le bon message chiffré —
+      les trois à la fois. Rien n'est envoyé sur un serveur : tout se passe
+      dans ton navigateur.
+    </p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="encrypt">Chiffrer</div>
+    <div class="tab" data-tab="decrypt">Déchiffrer</div>
+  </div>
+
+  <!-- ENCRYPT PANEL -->
+  <section class="panel active" id="panel-encrypt">
+    <label for="enc-algo">Algorithme</label>
+    <select id="enc-algo">
+      <option value="aesgcm">1 — AES-256-GCM</option>
+      <option value="aescbc">2 — AES-256-CBC</option>
+      <option value="vigenere">3 — Vigenère</option>
+      <option value="xor">4 — XOR flux</option>
+      <option value="cesar">5 — César dynamique</option>
+    </select>
+    <p class="algo-desc" id="enc-algo-desc"></p>
+
+    <label for="enc-msg">Message en clair</label>
+    <textarea id="enc-msg" placeholder="Écris ton message ici..."></textarea>
+
+    <label for="enc-pw">Mot de passe</label>
+    <div class="pw-row">
+      <input type="password" id="enc-pw" placeholder="Choisis un mot de passe solide">
+      <button class="eye" id="enc-eye" type="button">VOIR</button>
+    </div>
+    <div class="strength"><i id="enc-strength-bar"></i></div>
+
+    <div class="btn-row">
+      <button class="run" id="btn-encrypt">Chiffrer →</button>
+    </div>
+
+    <div class="out-block">
+      <div class="out-head">
+        <label>Message chiffré</label>
+        <button class="copy-btn" id="copy-encrypted">Copier</button>
+      </div>
+      <div class="out empty" id="enc-out">— en attente —</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="run secondary" id="copy-bundle">Copier message + mot de passe + algo</button>
+    </div>
+    <p class="hint">Le bouton ci-dessus copie un bloc complet (algorithme, message chiffré et mot de passe ensemble) — pratique pour toi-même, mais si tu l'envoies tel quel à quelqu'un, ça annule l'intérêt du secret. Idéalement, envoie le message chiffré d'un côté et le mot de passe d'un autre.</p>
+  </section>
+
+  <!-- DECRYPT PANEL -->
+  <section class="panel" id="panel-decrypt">
+    <label for="dec-algo">Algorithme</label>
+    <select id="dec-algo">
+      <option value="aesgcm">1 — AES-256-GCM</option>
+      <option value="aescbc">2 — AES-256-CBC</option>
+      <option value="vigenere">3 — Vigenère</option>
+      <option value="xor">4 — XOR flux</option>
+      <option value="cesar">5 — César dynamique</option>
+    </select>
+    <p class="algo-desc" id="dec-algo-desc"></p>
+
+    <label for="dec-msg">Message chiffré</label>
+    <textarea id="dec-msg" placeholder="Colle ici le bloc chiffré reçu..."></textarea>
+
+    <label for="dec-pw">Mot de passe</label>
+    <div class="pw-row">
+      <input type="password" id="dec-pw" placeholder="Le mot de passe utilisé pour chiffrer">
+      <button class="eye" id="dec-eye" type="button">VOIR</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="run" id="btn-decrypt">Déchiffrer →</button>
+    </div>
+
+    <div class="out-block">
+      <div class="out-head">
+        <label>Message déchiffré</label>
+        <button class="copy-btn" id="copy-decrypted">Copier</button>
+      </div>
+      <div class="out empty" id="dec-out">— en attente —</div>
+    </div>
+  </section>
+
+  <footer>AUCUNE DONNÉE N'EST ENVOYÉE · CHIFFREMENT LOCAL DANS TON NAVIGATEUR</footer>
+</div>
+
+<textarea class="hidden-copy-area" id="hidden-copy-area"></textarea>
+
+<script>
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- Algo descriptions ----------
+const ALGO_LABELS = {
+  aesgcm:   '1 — AES-256-GCM',
+  aescbc:   '2 — AES-256-CBC',
+  vigenere: '3 — Vigenère',
+  xor:      '4 — XOR flux',
+  cesar:    '5 — César dynamique'
+};
+const ALGO_DESC = {
+  aesgcm:   "Chiffrement moderne et robuste (le même que pour protéger des mots de passe en ligne).",
+  aescbc:   "Variante moderne d'AES, mode différent — même famille que l'option 1 mais donne un résultat différent.",
+  vigenere: "Chiffre classique par décalage de lettres répété selon le mot de passe (type XIXe siècle).",
+  xor:      "Chaque caractère est combiné bit à bit avec le mot de passe répété en boucle.",
+  cesar:    "Décalage de l'alphabet dont l'ampleur dépend du mot de passe, appliqué à chaque caractère."
+};
+function updateDesc(selectId, descId){
+  document.getElementById(descId).textContent = ALGO_DESC[document.getElementById(selectId).value];
+}
+document.getElementById('enc-algo').addEventListener('change', () => updateDesc('enc-algo', 'enc-algo-desc'));
+document.getElementById('dec-algo').addEventListener('change', () => updateDesc('dec-algo', 'dec-algo-desc'));
+updateDesc('enc-algo', 'enc-algo-desc');
+updateDesc('dec-algo', 'dec-algo-desc');
+
+// ---------- Show/hide password ----------
+function wireEye(eyeId, pwId){
+  const eye = document.getElementById(eyeId);
+  const pw = document.getElementById(pwId);
+  eye.addEventListener('click', () => {
+    const showing = pw.type === 'text';
+    pw.type = showing ? 'password' : 'text';
+    eye.textContent = showing ? 'VOIR' : 'CACHER';
+  });
+}
+wireEye('enc-eye', 'enc-pw');
+wireEye('dec-eye', 'dec-pw');
+
+// ---------- Password strength ----------
+const encPw = document.getElementById('enc-pw');
+const strengthBar = document.getElementById('enc-strength-bar');
+encPw.addEventListener('input', () => {
+  const v = encPw.value;
+  let score = 0;
+  if (v.length >= 8) score++;
+  if (v.length >= 14) score++;
+  if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  const pct = (score / 5) * 100;
+  strengthBar.style.width = pct + '%';
+  strengthBar.style.background = pct < 40 ? '#ff5d5d' : pct < 80 ? '#ffb454' : '#6bff8a';
+});
+
+// ---------- Shared helpers ----------
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function toB64(bytes){
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function fromB64(str){
+  const bin = atob(str);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+// ---------- 1) AES-256-GCM ----------
+async function deriveKeyGCM(password, salt){
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' },
+    baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+async function encryptAESGCM(message, password){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKeyGCM(password, salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(message));
+  const payload = new Uint8Array(salt.length + iv.length + ct.byteLength);
+  payload.set(salt, 0); payload.set(iv, salt.length); payload.set(new Uint8Array(ct), salt.length + iv.length);
+  return toB64(payload);
+}
+async function decryptAESGCM(blob, password){
+  const payload = fromB64(blob);
+  const salt = payload.slice(0, 16), iv = payload.slice(16, 28), ct = payload.slice(28);
+  const key = await deriveKeyGCM(password, salt);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return dec.decode(plain);
+}
+
+// ---------- 2) AES-256-CBC ----------
+async function deriveKeyCBC(password, salt){
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' },
+    baseKey, { name: 'AES-CBC', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+async function encryptAESCBC(message, password){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKeyCBC(password, salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, key, enc.encode(message));
+  const payload = new Uint8Array(salt.length + iv.length + ct.byteLength);
+  payload.set(salt, 0); payload.set(iv, salt.length); payload.set(new Uint8Array(ct), salt.length + iv.length);
+  return toB64(payload);
+}
+async function decryptAESCBC(blob, password){
+  const payload = fromB64(blob);
+  const salt = payload.slice(0, 16), iv = payload.slice(16, 32), ct = payload.slice(32);
+  const key = await deriveKeyCBC(password, salt);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, key, ct);
+  return dec.decode(plain);
+}
+
+// ---------- 3) Vigenère (sur les points de code Unicode) ----------
+function encryptVigenere(message, password){
+  if (!password.length) throw new Error('Mot de passe vide');
+  const out = [];
+  for (let i = 0; i < message.length; i++){
+    const m = message.codePointAt(i);
+    const k = password.charCodeAt(i % password.length);
+    out.push((m + k) % 0x10FFFF);
+  }
+  const bytes = new Uint8Array(new Uint32Array(out).buffer);
+  return toB64(bytes) + '.' + out.length;
+}
+function decryptVigenere(blob, password){
+  if (!password.length) throw new Error('Mot de passe vide');
+  const [b64, lenStr] = blob.split('.');
+  const len = parseInt(lenStr, 10);
+  if (!b64 || isNaN(len)) throw new Error('Format invalide');
+  const bytes = fromB64(b64);
+  const arr = new Uint32Array(bytes.buffer);
+  let result = '';
+  for (let i = 0; i < len; i++){
+    const k = password.charCodeAt(i % password.length);
+    let code = (arr[i] - k) % 0x10FFFF;
+    if (code < 0) code += 0x10FFFF;
+    result += String.fromCodePoint(code);
+  }
+  return result;
+}
+
+// ---------- 4) XOR flux ----------
+function encryptXOR(message, password){
+  if (!password.length) throw new Error('Mot de passe vide');
+  const msgBytes = enc.encode(message);
+  const pwBytes = enc.encode(password);
+  const out = new Uint8Array(msgBytes.length);
+  for (let i = 0; i < msgBytes.length; i++){
+    out[i] = msgBytes[i] ^ pwBytes[i % pwBytes.length];
+  }
+  return toB64(out);
+}
+function decryptXOR(blob, password){
+  if (!password.length) throw new Error('Mot de passe vide');
+  const bytes = fromB64(blob);
+  const pwBytes = enc.encode(password);
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++){
+    out[i] = bytes[i] ^ pwBytes[i % pwBytes.length];
+  }
+  return dec.decode(out);
+}
+
+// ---------- 5) César dynamique ----------
+function passwordShift(password){
+  let sum = 0;
+  for (let i = 0; i < password.length; i++) sum += password.charCodeAt(i) * (i + 1);
+  return (sum % 25000) + 1;
+}
+function encryptCesar(message, password){
+  if (!password.length) throw new Error('Mot de passe vide');
+  const shift = passwordShift(password);
+  let result = '';
+  for (const ch of message){
+    const code = ch.codePointAt(0);
+    result += String.fromCodePoint((code + shift) % 0x10FFFF);
+  }
+  return toB64(enc.encode(result));
+}
+function decryptCesar(blob, password){
+  if (!password.length) throw new Error('Mot de passe vide');
+  const shift = passwordShift(password);
+  const shifted = dec.decode(fromB64(blob));
+  let result = '';
+  for (const ch of shifted){
+    const code = ch.codePointAt(0);
+    let orig = (code - shift) % 0x10FFFF;
+    if (orig < 0) orig += 0x10FFFF;
+    result += String.fromCodePoint(orig);
+  }
+  return result;
+}
+
+// ---------- Dispatch ----------
+async function encryptWith(algo, message, password){
+  switch(algo){
+    case 'aesgcm':   return await encryptAESGCM(message, password);
+    case 'aescbc':   return await encryptAESCBC(message, password);
+    case 'vigenere': return encryptVigenere(message, password);
+    case 'xor':      return encryptXOR(message, password);
+    case 'cesar':    return encryptCesar(message, password);
+    default: throw new Error('Algorithme inconnu');
+  }
+}
+async function decryptWith(algo, blob, password){
+  switch(algo){
+    case 'aesgcm':   return await decryptAESGCM(blob, password);
+    case 'aescbc':   return await decryptAESCBC(blob, password);
+    case 'vigenere': return decryptVigenere(blob, password);
+    case 'xor':      return decryptXOR(blob, password);
+    case 'cesar':    return decryptCesar(blob, password);
+    default: throw new Error('Algorithme inconnu');
+  }
+}
+
+// ---------- Encrypt flow ----------
+document.getElementById('btn-encrypt').addEventListener('click', async () => {
+  const algo = document.getElementById('enc-algo').value;
+  const msg = document.getElementById('enc-msg').value;
+  const pw = document.getElementById('enc-pw').value;
+  const out = document.getElementById('enc-out');
+
+  if (!msg || !pw){
+    out.textContent = 'Écris un message et choisis un mot de passe.';
+    out.className = 'out error';
+    return;
+  }
+  try{
+    const result = await encryptWith(algo, msg, pw);
+    out.textContent = result;
+    out.className = 'out';
+  }catch(e){
+    out.textContent = 'Erreur de chiffrement : ' + e.message;
+    out.className = 'out error';
+  }
+});
+
+// ---------- Decrypt flow ----------
+document.getElementById('btn-decrypt').addEventListener('click', async () => {
+  const algo = document.getElementById('dec-algo').value;
+  const blob = document.getElementById('dec-msg').value.trim();
+  const pw = document.getElementById('dec-pw').value;
+  const out = document.getElementById('dec-out');
+
+  if (!blob || !pw){
+    out.textContent = 'Colle le message chiffré et entre le mot de passe.';
+    out.className = 'out error';
+    return;
+  }
+  try{
+    const result = await decryptWith(algo, blob, pw);
+    out.textContent = result;
+    out.className = 'out';
+  }catch(e){
+    out.textContent = "Impossible de déchiffrer : mauvais algorithme, mauvais mot de passe, ou message corrompu.";
+    out.className = 'out error';
+  }
+});
+
+// ---------- Robust copy (works even where navigator.clipboard is blocked) ----------
+function copyText(text){
+  return new Promise((resolve) => {
+    if (!text) { resolve(false); return; }
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => resolve(fallbackCopy(text)));
+    } else {
+      resolve(fallbackCopy(text));
+    }
+  });
+}
+function fallbackCopy(text){
+  try{
+    const area = document.getElementById('hidden-copy-area');
+    area.value = text;
+    area.style.top = window.scrollY + 'px';
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    return ok;
+  }catch(e){
+    return false;
+  }
+}
+
+function wireCopy(btnId, getText){
+  const btn = document.getElementById(btnId);
+  btn.addEventListener('click', async () => {
+    const text = getText();
+    if (!text) return;
+    const ok = await copyText(text);
+    const orig = btn.textContent;
+    btn.textContent = ok ? 'Copié !' : 'Échec — sélectionne à la main';
+    setTimeout(() => btn.textContent = orig, 1400);
+  });
+}
+
+wireCopy('copy-encrypted', () => {
+  const t = document.getElementById('enc-out').textContent;
+  return t.startsWith('—') ? '' : t;
+});
+wireCopy('copy-decrypted', () => {
+  const t = document.getElementById('dec-out').textContent;
+  return t.startsWith('—') ? '' : t;
+});
+
+wireCopy('copy-bundle', () => {
+  const t = document.getElementById('enc-out').textContent;
+  if (t.startsWith('—')) return '';
+  const algo = ALGO_LABELS[document.getElementById('enc-algo').value];
+  const pw = document.getElementById('enc-pw').value;
+  return `Algorithme : ${algo}\nMessage chiffré : ${t}\nMot de passe : ${pw}`;
+});
+</script>
+</body>
+</html>

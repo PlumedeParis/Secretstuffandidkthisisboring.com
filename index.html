@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CIPHER// Chiffrement de message</title>
+<meta name="description" content="Chiffre et déchiffre des messages localement dans le navigateur, avec 5 algorithmes au choix. Rien n'est envoyé sur un serveur.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0d0a">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CIPHER">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
@@ -725,6 +734,13 @@ wireCopy('copy-bundle', () => {
   const pw = document.getElementById('enc-pw').value;
   return `Algorithme : ${algo}\nMessage chiffré : ${t}\nMot de passe : ${pw}`;
 });
+
+// ---------- PWA: register service worker ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
